@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TaskFlow - Kanban Project Manager</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="app" id="app">
+
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <button class="mobile-nav-toggle" id="mobileNavToggle" aria-label="Open navigation menu" aria-expanded="false" aria-controls="sidebar">
+    <span></span><span></span><span></span>
+  </button>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">TF</span>
+      <span class="brand-name">TaskFlow</span>
+    </div>
+
+    <nav class="main-nav" aria-label="Main navigation">
+      <button class="nav-item is-active" data-screen="dashboard" aria-current="page">
+        <span class="nav-icon" aria-hidden="true">&#9673;</span> Dashboard
+      </button>
+      <button class="nav-item" data-screen="boards">
+        <span class="nav-icon" aria-hidden="true">&#9638;</span> Boards
+      </button>
+      <button class="nav-item" data-screen="analytics">
+        <span class="nav-icon" aria-hidden="true">&#9776;</span> Analytics
+      </button>
+      <button class="nav-item" data-screen="settings">
+        <span class="nav-icon" aria-hidden="true">&#9881;</span> Settings
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <p class="sidebar-user" id="sidebarUserName">Welcome back</p>
+      <p class="sidebar-tagline">Stay on top of every sprint.</p>
+    </div>
+  </aside>
+
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <div class="content-wrap">
+    <header class="topbar">
+      <div class="topbar-search">
+        <label class="visually-hidden" for="globalSearch">Search tasks and projects</label>
+        <input type="search" id="globalSearch" placeholder="Search tasks and projects…" autocomplete="off">
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-ghost" id="exportBtn" type="button">Export JSON</button>
+        <label class="btn btn-ghost file-btn" for="importInput">Import JSON</label>
+        <input type="file" id="importInput" accept="application/json" class="visually-hidden">
+        <div class="avatar avatar-header" id="headerAvatar" aria-hidden="true">TF</div>
+      </div>
+    </header>
+
+    <main id="main-content">
+
+      <!-- DASHBOARD -->
+      <section class="screen is-active" id="screen-dashboard" aria-labelledby="dashboard-heading">
+        <div class="screen-head">
+          <div>
+            <h1 id="dashboard-heading">Welcome back, <span id="dashboardUserName">Friend</span></h1>
+            <p class="quote" id="motivationalQuote">Small steps every day add up to big progress.</p>
+          </div>
+        </div>
+
+        <div class="stat-grid" id="statGrid">
+          <div class="stat-card">
+            <span class="stat-label">Due today</span>
+            <span class="stat-value" id="statDueToday">0</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Completed today</span>
+            <span class="stat-value" id="statCompletedToday">0</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Total projects</span>
+            <span class="stat-value" id="statTotalProjects">0</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Total tasks</span>
+            <span class="stat-value" id="statTotalTasks">0</span>
+          </div>
+        </div>
+
+        <div class="dashboard-grid">
+          <div class="panel">
+            <h2>Weekly productivity</h2>
+            <div id="weeklyChart" class="chart-area" role="img" aria-label="Weekly productivity chart"></div>
+          </div>
+
+          <div class="panel">
+            <h2>Quick add task</h2>
+            <form id="quickAddTaskForm" class="quick-form">
+              <label class="visually-hidden" for="quickTaskTitle">Task title</label>
+              <input type="text" id="quickTaskTitle" placeholder="e.g. Draft sprint report" required maxlength="120">
+              <label class="visually-hidden" for="quickTaskProject">Project</label>
+              <select id="quickTaskProject" required></select>
+              <button class="btn btn-primary" type="submit">Add task</button>
+            </form>
+
+            <h2 class="mt">Quick add project</h2>
+            <form id="quickAddProjectForm" class="quick-form">
+              <label class="visually-hidden" for="quickProjectName">Project name</label>
+              <input type="text" id="quickProjectName" placeholder="e.g. Marketing Revamp" required maxlength="60">
+              <button class="btn btn-secondary" type="submit">Add project</button>
+            </form>
+          </div>
+
+          <div class="panel">
+            <h2>Upcoming deadlines</h2>
+            <ul class="list" id="upcomingDeadlines"></ul>
+          </div>
+
+          <div class="panel">
+            <h2>Recent activity</h2>
+            <ul class="list" id="recentActivity"></ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- BOARDS -->
+      <section class="screen" id="screen-boards" aria-labelledby="boards-heading">
+        <div class="screen-head">
+          <h1 id="boards-heading">Boards</h1>
+          <button class="btn btn-primary" id="newProjectBtn" type="button">+ New project</button>
+        </div>
+
+        <div class="project-tabs" id="projectTabs" role="tablist" aria-label="Projects"></div>
+
+        <div class="project-stats" id="projectStats"></div>
+
+        <div class="toolbar">
+          <label class="visually-hidden" for="boardSearch">Search tasks</label>
+          <input type="search" id="boardSearch" placeholder="Search tasks in this project…" autocomplete="off">
+
+          <label class="visually-hidden" for="filterPriority">Filter by priority</label>
+          <select id="filterPriority">
+            <option value="">All priorities</option>
+            <option value="Low">Low</option>
+            <option value="Medium">Medium</option>
+            <option value="High">High</option>
+            <option value="Urgent">Urgent</option>
+          </select>
+
+          <label class="visually-hidden" for="filterLabel">Filter by label</label>
+          <select id="filterLabel">
+            <option value="">All labels</option>
+          </select>
+
+          <label class="visually-hidden" for="filterStatus">Filter by status</label>
+          <select id="filterStatus">
+            <option value="">All tasks</option>
+            <option value="completed">Completed</option>
+            <option value="overdue">Overdue</option>
+            <option value="today">Due today</option>
+          </select>
+
+          <label class="visually-hidden" for="sortBy">Sort tasks</label>
+          <select id="sortBy">
+            <option value="created">Recently created</option>
+            <option value="alpha">Alphabetical</option>
+            <option value="priority">Priority</option>
+            <option value="due">Due date</option>
+          </select>
+
+          <button class="btn btn-primary" id="newTaskBtn" type="button">+ New task</button>
+        </div>
+
+        <div class="board-scroll">
+          <div class="board" id="board"></div>
+        </div>
+      </section>
+
+      <!-- ANALYTICS -->
+      <section class="screen" id="screen-analytics" aria-labelledby="analytics-heading">
+        <div class="screen-head">
+          <h1 id="analytics-heading">Analytics</h1>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat-card">
+            <span class="stat-label">Tasks created (7 days)</span>
+            <span class="stat-value" id="analyticsCreated">0</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Tasks completed (7 days)</span>
+            <span class="stat-value" id="analyticsCompleted">0</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Average completion rate</span>
+            <span class="stat-value" id="analyticsRate">0%</span>
+          </div>
+        </div>
+
+        <div class="dashboard-grid">
+          <div class="panel">
+            <h2>Productivity this week</h2>
+            <div id="analyticsBarChart" class="chart-area" role="img" aria-label="Bar chart of productivity this week"></div>
+          </div>
+          <div class="panel">
+            <h2>Tasks by priority</h2>
+            <div id="analyticsDonutChart" class="chart-area chart-area-center" role="img" aria-label="Donut chart of tasks by priority"></div>
+          </div>
+          <div class="panel">
+            <h2>Tasks by project</h2>
+            <div id="analyticsProjectChart" class="chart-area" role="img" aria-label="Bar chart of tasks by project"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section class="screen" id="screen-settings" aria-labelledby="settings-heading">
+        <div class="screen-head">
+          <h1 id="settings-heading">Settings</h1>
+        </div>
+
+        <form class="panel settings-form" id="settingsForm">
+          <div class="field">
+            <label for="settingUserName">Your name</label>
+            <input type="text" id="settingUserName" maxlength="40">
+          </div>
+
+          <div class="field field-row">
+            <label for="settingCompactMode">Compact mode</label>
+            <input type="checkbox" id="settingCompactMode">
+          </div>
+
+          <div class="field">
+            <label for="settingDefaultBoard">Default board on open</label>
+            <select id="settingDefaultBoard">
+              <option value="dashboard">Dashboard</option>
+              <option value="boards">Boards</option>
+              <option value="analytics">Analytics</option>
+              <option value="settings">Settings</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="settingDefaultPriority">Default task priority</label>
+            <select id="settingDefaultPriority">
+              <option value="Low">Low</option>
+              <option value="Medium" selected>Medium</option>
+              <option value="High">High</option>
+              <option value="Urgent">Urgent</option>
+            </select>
+          </div>
+
+          <div class="field field-row">
+            <label for="settingConfirmDelete">Confirm before delete</label>
+            <input type="checkbox" id="settingConfirmDelete" checked>
+          </div>
+
+          <div class="settings-actions">
+            <button class="btn btn-primary" type="submit">Save settings</button>
+            <button class="btn btn-danger" id="resetDataBtn" type="button">Reset all data</button>
+          </div>
+        </form>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<!-- TASK MODAL -->
+<div class="modal-overlay" id="taskModalOverlay">
+  <div class="modal modal-large" role="dialog" aria-modal="true" aria-labelledby="taskModalTitle">
+    <div class="modal-head">
+      <h2 id="taskModalTitle">New task</h2>
+      <button class="modal-close" id="taskModalClose" type="button" aria-label="Close dialog">&times;</button>
+    </div>
+    <form id="taskForm">
+      <input type="hidden" id="taskId">
+      <div class="modal-body">
+        <div class="field">
+          <label for="taskTitle">Title</label>
+          <input type="text" id="taskTitle" required maxlength="120">
+        </div>
+
+        <div class="field">
+          <label for="taskDescription">Description</label>
+          <textarea id="taskDescription" rows="3" maxlength="600"></textarea>
+        </div>
+
+        <div class="field-grid">
+          <div class="field">
+            <label for="taskPriority">Priority</label>
+            <select id="taskPriority">
+              <option value="Low">Low</option>
+              <option value="Medium">Medium</option>
+              <option value="High">High</option>
+              <option value="Urgent">Urgent</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="taskDueDate">Due date</label>
+            <input type="date" id="taskDueDate">
+          </div>
+
+          <div class="field">
+            <label for="taskEstimatedHours">Estimated hours</label>
+            <input type="number" id="taskEstimatedHours" min="0" max="999" step="0.5">
+          </div>
+
+          <div class="field">
+            <label for="taskStatus">Column</label>
+            <select id="taskStatus">
+              <option value="backlog">Backlog</option>
+              <option value="todo">To Do</option>
+              <option value="inprogress">In Progress</option>
+              <option value="review">Review</option>
+              <option value="completed">Completed</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="taskLabels">Labels <span class="hint">(comma separated)</span></label>
+          <input type="text" id="taskLabels" placeholder="e.g. frontend, urgent-fix">
+        </div>
+
+        <div class="field-grid">
+          <div class="field">
+            <label for="taskColor">Task color</label>
+            <select id="taskColor">
+              <option value="default">Default</option>
+              <option value="orange">Orange</option>
+              <option value="olive">Olive</option>
+              <option value="charcoal">Charcoal</option>
+              <option value="rose">Rose</option>
+              <option value="sand">Sand</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="taskAvatarColor">Assignee avatar</label>
+            <select id="taskAvatarColor">
+              <option value="a1">A</option>
+              <option value="a2">B</option>
+              <option value="a3">C</option>
+              <option value="a4">D</option>
+              <option value="a5">E</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="taskNotes">Notes</label>
+          <textarea id="taskNotes" rows="2" maxlength="400"></textarea>
+        </div>
+
+        <div class="field">
+          <div class="checklist-head">
+            <label>Checklist</label>
+            <span class="checklist-progress" id="checklistProgressLabel">0%</span>
+          </div>
+          <div class="progress-track"><div class="progress-fill" id="checklistProgressFill"></div></div>
+          <ul class="checklist" id="checklistItems"></ul>
+          <div class="checklist-add">
+            <label class="visually-hidden" for="checklistNewItem">New checklist item</label>
+            <input type="text" id="checklistNewItem" placeholder="Add a checklist item…" maxlength="120">
+            <button class="btn btn-ghost" id="checklistAddBtn" type="button">Add item</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-danger" id="taskDeleteBtn">Delete task</button>
+        <div class="modal-footer-right">
+          <button type="button" class="btn btn-ghost" id="taskCancelBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save task</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- PROJECT MODAL -->
+<div class="modal-overlay" id="projectModalOverlay">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="projectModalTitle">
+    <div class="modal-head">
+      <h2 id="projectModalTitle">New project</h2>
+      <button class="modal-close" id="projectModalClose" type="button" aria-label="Close dialog">&times;</button>
+    </div>
+    <form id="projectForm">
+      <input type="hidden" id="projectId">
+      <div class="modal-body">
+        <div class="field">
+          <label for="projectName">Project name</label>
+          <input type="text" id="projectName" required maxlength="60">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <div></div>
+        <div class="modal-footer-right">
+          <button type="button" class="btn btn-ghost" id="projectCancelBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save project</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- CONFIRM MODAL -->
+<div class="modal-overlay" id="confirmModalOverlay">
+  <div class="modal modal-small" role="alertdialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+    <div class="modal-head">
+      <h2 id="confirmModalTitle">Are you sure?</h2>
+    </div>
+    <div class="modal-body">
+      <p id="confirmModalMessage">This action cannot be undone.</p>
+    </div>
+    <div class="modal-footer">
+      <div></div>
+      <div class="modal-footer-right">
+        <button type="button" class="btn btn-ghost" id="confirmCancelBtn">Cancel</button>
+        <button type="button" class="btn btn-danger" id="confirmOkBtn">Confirm</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="true"></div>
+
+<script src="script.js"></script>
+</body>
+</html>
